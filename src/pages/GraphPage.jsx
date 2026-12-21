@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import ReactFlow, { Background, Controls, MiniMap } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { formatDateIndo, formatDateShort } from '../utils/timeUtils.js';
+import { formatDateIndo, formatDateShort, getRestGapHours } from '../utils/timeUtils.js';
 
 const SHIFT_ORDER = { PAGI: 0, SORE: 1, MALAM: 2 };
 const UNIT_ORDER = { IGD: 0, ICU: 1, 'Rawat Inap': 2 };
@@ -13,7 +13,9 @@ export default function GraphPage({ graphs, simulationResult }) {
   const [showAllLinks, setShowAllLinks] = useState(true);
 
   // Filter khusus Tabel Konflik
-  const [conflictUnitFilter, setConflictUnitFilter] = useState('ALL');
+  const [conflictView, setConflictView] = useState('adjacent'); // 'adjacent' | 'all_conflicts'
+  const [conflictUnitFilter, setConflictUnitFilter] = useState('IGD');
+  const [conflictRelationFilter, setConflictRelationFilter] = useState('ALL');
   const [conflictSearch, setConflictSearch] = useState('');
   const [onlySelectedConflicts, setOnlySelectedConflicts] = useState(false);
 
@@ -190,33 +192,63 @@ export default function GraphPage({ graphs, simulationResult }) {
 
   const conflictRows = useMemo(() => {
     const q = conflictSearch.trim().toLowerCase();
-    return activeMap.edges
-      .map((e, idx) => {
-        const shiftA = vertexMap.get(e.source);
-        const shiftB = vertexMap.get(e.target);
-        if (!shiftA || !shiftB) return null;
+    const minRest = Number(activeMap.minRestHours ?? 11);
 
+    let pairs = [];
+    if (conflictView === 'adjacent') {
+      // Pasangan shift berdekatan (selisih waktu <= 24 jam) pada unit & slot yang sama
+      // agar terlihat jelas mana yang Bentrok (Jeda 0/8 jam) dan mana yang Tidak Bentrok (Jeda 16 jam)
+      const sorted = [...activeMap.vertices]
+        .filter((v) => conflictUnitFilter === 'ALL' || v.unit === conflictUnitFilter)
+        .filter((v) => v.slot === 1)
+        .sort((a, b) => a.window.startMs - b.window.startMs || a.unit.localeCompare(b.unit));
+
+      for (let i = 0; i < sorted.length; i += 1) {
+        const vA = sorted[i];
+        for (let j = i + 1; j < sorted.length; j += 1) {
+          const vB = sorted[j];
+          if (vA.unit !== vB.unit) continue;
+          const gap = getRestGapHours(vA.window, vB.window);
+          if (gap > 16) continue;
+          pairs.push({ shiftA: vA, shiftB: vB, gapHours: gap });
+        }
+      }
+    } else {
+      pairs = activeMap.edges
+        .map((e) => {
+          const shiftA = vertexMap.get(e.source);
+          const shiftB = vertexMap.get(e.target);
+          if (!shiftA || !shiftB) return null;
+          return { shiftA, shiftB, gapHours: e.gapHours };
+        })
+        .filter(Boolean);
+    }
+
+    return pairs
+      .map((pair, idx) => {
+        const { shiftA, shiftB, gapHours } = pair;
+        const isConflict = gapHours < minRest;
         const touchesSelected =
           Boolean(selectedPositionId) &&
           (shiftA.id === selectedPositionId || shiftB.id === selectedPositionId);
 
-        const conflictType =
-          e.reason === 'overlap'
-            ? 'Jam Beririsan'
-            : `Jeda Istirahat Kurang (${Math.max(0, e.gapHours)} jam)`;
+        const reasonText =
+          gapHours < 0
+            ? 'Waktu beririsan'
+            : `Jeda ${Number.isInteger(gapHours) ? gapHours : gapHours.toFixed(1)} jam`;
 
         return {
           index: idx + 1,
           id: `KNF-${String(idx + 1).padStart(4, '0')}`,
           shiftA,
           shiftB,
-          conflictType,
-          reason: e.reason,
+          isConflict,
+          relationText: isConflict ? 'Bertetangga (Bentrok)' : 'Tidak bertetangga',
+          reasonText,
           touchesSelected,
         };
       })
       .filter((row) => {
-        if (!row) return false;
         if (
           dateFilter !== 'ALL' &&
           row.shiftA.date !== dateFilter &&
@@ -231,6 +263,8 @@ export default function GraphPage({ graphs, simulationResult }) {
         ) {
           return false;
         }
+        if (conflictRelationFilter === 'CONFLICT' && !row.isConflict) return false;
+        if (conflictRelationFilter === 'SAFE' && row.isConflict) return false;
         if (onlySelectedConflicts && selectedPositionId && !row.touchesSelected) {
           return false;
         }
@@ -247,7 +281,8 @@ export default function GraphPage({ graphs, simulationResult }) {
             row.shiftB.shift_name,
             row.shiftB.assignedStaffId || '',
             row.shiftB.assignedStaffName || '',
-            row.conflictType,
+            row.relationText,
+            row.reasonText,
           ]
             .join(' ')
             .toLowerCase();
@@ -257,10 +292,14 @@ export default function GraphPage({ graphs, simulationResult }) {
       });
   }, [
     activeMap.edges,
+    activeMap.vertices,
+    activeMap.minRestHours,
     vertexMap,
+    conflictView,
     selectedPositionId,
     dateFilter,
     conflictUnitFilter,
+    conflictRelationFilter,
     onlySelectedConflicts,
     conflictSearch,
   ]);
@@ -460,37 +499,61 @@ export default function GraphPage({ graphs, simulationResult }) {
       <div className="card">
         <div className="card-header">
           <div>
-            <div className="card-title">Tabel Konflik Jadwal ({professionTab})</div>
+            <div className="card-title">
+              Tabel Konflik — Posisi {professionTab}{' '}
+              {conflictUnitFilter === 'ALL' ? 'Semua Unit' : conflictUnitFilter}
+            </div>
             <div className="card-desc">
-              Menampilkan {conflictRows.length} dari {activeMap.edges.length} pasangan jadwal yang berpotensi bentrok
+              Menampilkan {conflictRows.length} pasangan shift beserta hubungan keterkaitan dan alasan jeda istirahat
             </div>
           </div>
-          {selectedPosition && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="badge badge-amber">
-                Menyorot bentrok untuk: {selectedPosition.unit} • {formatDateShort(selectedPosition.date)} • {selectedPosition.shift_name} S{selectedPosition.slot}
-              </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div className="tabs">
               <button
                 type="button"
-                className="btn btn-outline btn-sm"
+                className={`tab-btn ${conflictView === 'adjacent' ? 'active' : ''}`}
+                onClick={() => setConflictView('adjacent')}
+              >
+                Pasangan Berdekatan (Bentrok &amp; Aman)
+              </button>
+              <button
+                type="button"
+                className={`tab-btn ${conflictView === 'all_conflicts' ? 'active' : ''}`}
                 onClick={() => {
-                  setSelectedPositionId(null);
-                  setOnlySelectedConflicts(false);
+                  setConflictView('all_conflicts');
+                  setConflictUnitFilter('ALL');
                 }}
               >
-                Reset Pilihan
+                Semua Pasangan Bentrok ({activeMap.edges.length})
               </button>
             </div>
-          )}
+            {selectedPosition && (
+              <>
+                <span className="badge badge-amber">
+                  Sorotan: {selectedPosition.unit} • {formatDateShort(selectedPosition.date)} • {selectedPosition.shift_name} S{selectedPosition.slot}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setSelectedPositionId(null);
+                    setOnlySelectedConflicts(false);
+                  }}
+                >
+                  Reset Pilihan
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="filters-bar">
-          <div className="filter-group" style={{ flex: '1 1 240px' }}>
+          <div className="filter-group" style={{ flex: '1 1 220px' }}>
             <label>Cari Unit / Tanggal / Petugas</label>
             <input
               type="text"
               className="input"
-              placeholder="Contoh: IGD, Malam, Dokter 01, atau KNF-0001..."
+              placeholder="Contoh: Pagi 4 Jan, Malam, Dokter 01..."
               value={conflictSearch}
               onChange={(e) => setConflictSearch(e.target.value)}
             />
@@ -510,6 +573,19 @@ export default function GraphPage({ graphs, simulationResult }) {
             </select>
           </div>
 
+          <div className="filter-group">
+            <label>Hubungan</label>
+            <select
+              className="select"
+              value={conflictRelationFilter}
+              onChange={(e) => setConflictRelationFilter(e.target.value)}
+            >
+              <option value="ALL">Semua Hubungan</option>
+              <option value="CONFLICT">Bertetangga (Bentrok)</option>
+              <option value="SAFE">Tidak Bertetangga (Aman)</option>
+            </select>
+          </div>
+
           {selectedPosition && (
             <label
               style={{
@@ -526,20 +602,20 @@ export default function GraphPage({ graphs, simulationResult }) {
                 checked={onlySelectedConflicts}
                 onChange={(e) => setOnlySelectedConflicts(e.target.checked)}
               />
-              Hanya tampilkan bentrok posisi terpilih
+              Hanya posisi terpilih
             </label>
           )}
         </div>
 
         <div className="conflict-table-scroll">
-          <table>
+          <table className="conflict-table-styled">
             <thead>
               <tr>
-                <th>No / ID Konflik</th>
-                <th>Shift A</th>
-                <th>Shift B</th>
-                <th>Jenis Keterkaitan / Bentrok</th>
-                <th>Status &amp; Petugas Terkait</th>
+                <th>Posisi A</th>
+                <th>Posisi B</th>
+                <th>Hubungan</th>
+                <th>Alasan</th>
+                <th>Petugas Terkait</th>
               </tr>
             </thead>
             <tbody>
@@ -556,65 +632,51 @@ export default function GraphPage({ graphs, simulationResult }) {
                     className={row.touchesSelected ? 'conflict-row-highlight' : ''}
                   >
                     <td>
-                      <div className="mono" style={{ fontWeight: 600, fontSize: '0.78rem' }}>
-                        {row.id}
+                      <div style={{ fontWeight: 600 }}>
+                        {shiftA.shift_name} {formatDateShort(shiftA.date)}
                       </div>
-                      <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                        #{row.index}
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                        {shiftA.unit} • Slot {shiftA.slot} ({shiftA.start_time}–{shiftA.end_time})
                       </div>
                     </td>
                     <td>
                       <div style={{ fontWeight: 600 }}>
-                        {shiftA.unit} • {shiftA.shift_name} (Slot {shiftA.slot})
+                        {shiftB.shift_name} {formatDateShort(shiftB.date)}
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                        {formatDateIndo(shiftA.date)} • {shiftA.start_time}–{shiftA.end_time}
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                        {shiftB.unit} • Slot {shiftB.slot} ({shiftB.start_time}–{shiftB.end_time})
                       </div>
-                      {shiftA.assignedStaffId && (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                          <span className="color-dot" style={{ background: shiftA.color }} />
-                          <span className="mono" style={{ fontSize: '0.76rem', fontWeight: 600 }}>
-                            {shiftA.assignedStaffId}
-                          </span>
-                          <span style={{ fontSize: '0.76rem' }}>{shiftA.assignedStaffName}</span>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>
-                        {shiftB.unit} • {shiftB.shift_name} (Slot {shiftB.slot})
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                        {formatDateIndo(shiftB.date)} • {shiftB.start_time}–{shiftB.end_time}
-                      </div>
-                      {shiftB.assignedStaffId && (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                          <span className="color-dot" style={{ background: shiftB.color }} />
-                          <span className="mono" style={{ fontSize: '0.76rem', fontWeight: 600 }}>
-                            {shiftB.assignedStaffId}
-                          </span>
-                          <span style={{ fontSize: '0.76rem' }}>{shiftB.assignedStaffName}</span>
-                        </div>
-                      )}
                     </td>
                     <td>
                       <span
-                        className={`badge ${
-                          row.reason === 'overlap' ? 'badge-red' : 'badge-amber'
-                        }`}
+                        className={`badge ${row.isConflict ? 'badge-amber' : 'badge-green'}`}
                       >
-                        {row.conflictType}
+                        {row.relationText}
                       </span>
                     </td>
+                    <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{row.reasonText}</td>
                     <td>
                       {!simulationResult ? (
                         <span className="badge badge-slate">Belum Dijadwalkan</span>
-                      ) : shiftA.status === 'UNFILLED' || shiftB.status === 'UNFILLED' ? (
-                        <span className="badge badge-red">Ada Posisi Belum Terisi</span>
-                      ) : sameStaff ? (
-                        <span className="badge badge-red">Bentrok (Staf Sama)</span>
                       ) : (
-                        <span className="badge badge-green">Aman (Petugas Berbeda)</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          {shiftA.assignedStaffId && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem' }}>
+                              <span className="color-dot" style={{ background: shiftA.color }} />
+                              <span className="mono">{shiftA.assignedStaffId}</span>
+                            </span>
+                          )}
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.76rem' }}>vs</span>
+                          {shiftB.assignedStaffId && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.78rem' }}>
+                              <span className="color-dot" style={{ background: shiftB.color }} />
+                              <span className="mono">{shiftB.assignedStaffId}</span>
+                            </span>
+                          )}
+                          {sameStaff && row.isConflict && (
+                            <span className="badge badge-red">Bentrok!</span>
+                          )}
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -623,7 +685,7 @@ export default function GraphPage({ graphs, simulationResult }) {
               {conflictRows.length === 0 && (
                 <tr>
                   <td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
-                    Tidak ada data konflik yang cocok dengan filter.
+                    Tidak ada data yang cocok dengan filter.
                   </td>
                 </tr>
               )}

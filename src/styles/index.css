@@ -759,6 +759,19 @@ tbody tr:last-child td {
   background-color: #fef08a !important;
 }
 
+.conflict-table-styled thead th {
+  background: #134e4a;
+  color: #ffffff;
+  border-bottom: none;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.conflict-table-styled tbody tr:nth-child(even) {
+  background: #edf5f4;
+}
+
 /* Responsive */
 .sidebar-backdrop {
   display: none;
