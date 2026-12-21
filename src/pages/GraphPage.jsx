@@ -361,63 +361,63 @@ export default function GraphPage({ graphs, simulationResult }) {
           </div>
 
           <div className="graph-inspector">
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: 8 }}>
+            <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: 10 }}>
               Detail Posisi Shift
             </div>
             {!selectedPosition ? (
               <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                Klik salah satu kotak shift pada peta untuk melihat detail posisi, menyorot baris terkait di Tabel Konflik, dan melihat petugas yang ditugaskan.
+                Klik salah satu kotak shift pada peta di atas untuk melihat detail posisi, menyorot baris terkait di Tabel Konflik, dan melihat petugas yang ditugaskan.
               </p>
             ) : (
-              <div style={{ fontSize: '0.84rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="inspector-grid" style={{ fontSize: '0.84rem' }}>
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Kode Posisi</div>
-                  <div className="mono" style={{ fontWeight: 600 }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Kode &amp; Posisi</div>
+                  <div className="mono" style={{ fontWeight: 600, marginTop: 2 }}>
                     {selectedPosition.id}
                   </div>
-                </div>
-                <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Posisi</div>
-                  <div style={{ fontWeight: 600 }}>
+                  <div style={{ fontWeight: 600, marginTop: 4 }}>
                     {selectedPosition.profession} • {selectedPosition.unit} • {selectedPosition.shift_name} (Slot {selectedPosition.slot})
                   </div>
                   <div style={{ color: 'var(--text-secondary)' }}>
                     {formatDateIndo(selectedPosition.date)} ({selectedPosition.start_time}–{selectedPosition.end_time})
                   </div>
                 </div>
+
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Potensi Bentrok</div>
-                  <span className="badge badge-blue">{selectedPosition.degree} jadwal terkait</span>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Potensi Bentrok &amp; Petugas</div>
+                  <div style={{ marginTop: 4 }}>
+                    <span className="badge badge-blue">{selectedPosition.degree} jadwal terkait</span>
+                  </div>
+                  <div style={{ marginTop: 8 }}>
+                    {!selectedPosition.color ? (
+                      <span className="badge badge-slate">Belum dijadwalkan</span>
+                    ) : selectedPosition.status === 'UNFILLED' ? (
+                      <span className="badge badge-red">Belum Terisi</span>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span
+                          className="color-dot"
+                          style={{ background: selectedPosition.color }}
+                        />
+                        <strong>
+                          {selectedPosition.assignedStaffId} — {selectedPosition.assignedStaffName}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Petugas Ditugaskan</div>
-                  {!selectedPosition.color ? (
-                    <span className="badge badge-slate">Belum dijadwalkan</span>
-                  ) : selectedPosition.status === 'UNFILLED' ? (
-                    <span className="badge badge-red">Belum Terisi</span>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                      <span
-                        className="color-dot"
-                        style={{ background: selectedPosition.color }}
-                      />
-                      <strong>
-                        {selectedPosition.assignedStaffId} — {selectedPosition.assignedStaffName}
-                      </strong>
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: 4 }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: 6 }}>
                     Posisi yang Saling Bentrok ({conflictingIds.size})
                   </div>
-                  <div style={{ maxHeight: 190, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ maxHeight: 150, overflowY: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {Array.from(conflictingIds).map((nid) => (
                       <button
                         key={nid}
                         type="button"
                         className="btn btn-outline btn-sm"
-                        style={{ justifyContent: 'flex-start', fontSize: '0.74rem', padding: '4px 8px' }}
+                        style={{ fontSize: '0.73rem', padding: '4px 8px' }}
                         onClick={() => setSelectedPositionId(nid)}
                       >
                         <span className="mono">{nid}</span>
