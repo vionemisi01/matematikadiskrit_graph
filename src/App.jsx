@@ -231,6 +231,8 @@ export default function App() {
                 <QualificationsPage
                   staff={dataset.staff}
                   qualifications={dataset.qualifications}
+                  availability={dataset.availability}
+                  simulationResult={simulationResult}
                 />
               )}
               {activePage === 'requirements' && (

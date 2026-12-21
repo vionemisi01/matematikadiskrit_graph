@@ -701,6 +701,42 @@ tbody tr:last-child td {
   flex-wrap: wrap;
 }
 
+/* Staff & Qualifications Table Helpers */
+.staff-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.unit-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chevron-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.chevron-btn:hover {
+  background: var(--primary-light);
+  border-color: #bae6fd;
+}
+
+.detail-drawer-row td {
+  background: #f8fbff;
+}
+
 /* Responsive */
 .sidebar-backdrop {
   display: none;

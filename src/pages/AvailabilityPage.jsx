@@ -3,6 +3,12 @@ import { formatDateIndo } from '../utils/timeUtils.js';
 
 const PAGE_SIZE = 30;
 
+function cleanNote(note) {
+  if (!note) return '-';
+  const cleaned = note.replace(/\s*\((?:data\s+)?(?:sintetis|sintesis|synthetic)\)/gi, '').trim();
+  return cleaned || '-';
+}
+
 export default function AvailabilityPage({ staff, availability }) {
   const [dateFilter, setDateFilter] = useState('ALL');
   const [shiftFilter, setShiftFilter] = useState('ALL');
@@ -84,7 +90,7 @@ export default function AvailabilityPage({ staff, availability }) {
             <option value="ALL">Semua Staf</option>
             {staff.map((s) => (
               <option key={s.staff_id} value={s.staff_id}>
-                {s.staff_id} — {s.staff_name}
+                {s.staff_name} ({s.staff_id})
               </option>
             ))}
           </select>
@@ -108,12 +114,11 @@ export default function AvailabilityPage({ staff, availability }) {
         <table>
           <thead>
             <tr>
-              <th>ID Staf</th>
-              <th>Nama Staf</th>
-              <th>Tanggal</th>
-              <th>Shift</th>
-              <th>Status</th>
-              <th>Catatan</th>
+              <th>STAF</th>
+              <th>TANGGAL</th>
+              <th>SHIFT</th>
+              <th>STATUS</th>
+              <th>CATATAN</th>
             </tr>
           </thead>
           <tbody>
@@ -121,8 +126,14 @@ export default function AvailabilityPage({ staff, availability }) {
               const s = staffMap.get(a.staff_id);
               return (
                 <tr key={`${a.staff_id}-${a.date}-${a.shift_id}-${idx}`}>
-                  <td className="mono">{a.staff_id}</td>
-                  <td style={{ fontWeight: 600 }}>{s ? s.staff_name : a.staff_id}</td>
+                  <td>
+                    <div style={{ fontWeight: 600, lineHeight: 1.25 }}>
+                      {s ? s.staff_name : a.staff_id}
+                    </div>
+                    <div className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                      {a.staff_id}
+                    </div>
+                  </td>
                   <td>{formatDateIndo(a.date)}</td>
                   <td>{a.shift_id}</td>
                   <td>
@@ -133,7 +144,7 @@ export default function AvailabilityPage({ staff, availability }) {
                     )}
                   </td>
                   <td style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                    {a.note || '-'}
+                    {cleanNote(a.note)}
                   </td>
                 </tr>
               );
