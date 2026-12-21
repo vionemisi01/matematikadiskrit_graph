@@ -4,12 +4,36 @@ import { getMaxConsecutiveDays, shiftsConflict } from '../utils/timeUtils.js';
  * Palet warna deterministik yang kontras dan nyaman dibaca untuk membedakan staf pada graf.
  */
 const STAFF_COLOR_PALETTE = [
-  '#0284c7', '#0d9488', '#2563eb', '#059669', '#4f46e5',
-  '#0891b2', '#16a34a', '#1d4ed8', '#0f766e', '#7c3aed',
-  '#0369a1', '#15803d', '#3b82f6', '#14b8a6', '#6366f1',
-  '#0ea5e9', '#10b981', '#4338ca', '#06b6d4', '#22c55e',
-  '#1e40af', '#047857', '#6d28d9', '#0284c7', '#0d9488',
-  '#2563eb', '#059669', '#4f46e5', '#0891b2', '#16a34a',
+  '#1d4ed8', // Cobalt Blue
+  '#d97706', // Mustard Amber
+  '#059669', // Emerald Green
+  '#c026d3', // Magenta Fuchsia
+  '#ea580c', // Vivid Orange
+  '#7c3aed', // Eggplant Purple
+  '#0891b2', // Deep Cyan
+  '#92400e', // Sienna Brown
+  '#65a30d', // Dark Lime
+  '#db2777', // Deep Rose
+  '#4338ca', // Indigo
+  '#0f766e', // Dark Teal
+  '#b45309', // Ochre
+  '#be185d', // Berry
+  '#0369a1', // Ocean Blue
+  '#15803d', // Forest Green
+  '#9333ea', // Violet
+  '#c2410c', // Burnt Orange
+  '#0d9488', // Teal
+  '#a16207', // Olive Gold
+  '#6d28d9', // Royal Purple
+  '#2563eb', // Bright Blue
+  '#4d7c0f', // Moss Green
+  '#9f1239', // Burgundy
+  '#0284c7', // Sky Cobalt
+  '#7e22ce', // Plum
+  '#881337', // Deep Wine
+  '#047857', // Pine Green
+  '#d946ef', // Orchid
+  '#3730a3', // Deep Indigo
 ];
 
 export function getStaffColor(staffId, staffIndexMap) {

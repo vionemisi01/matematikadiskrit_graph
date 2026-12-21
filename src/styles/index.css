@@ -737,6 +737,21 @@ tbody tr:last-child td {
   background: #f8fbff;
 }
 
+.conflict-table-scroll {
+  overflow: auto;
+  max-height: 460px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.conflict-row-highlight {
+  background-color: #fef9c3 !important;
+}
+
+.conflict-row-highlight:hover {
+  background-color: #fef08a !important;
+}
+
 /* Responsive */
 .sidebar-backdrop {
   display: none;
