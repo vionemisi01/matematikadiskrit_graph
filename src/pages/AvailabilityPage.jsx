@@ -40,9 +40,9 @@ export default function AvailabilityPage({ staff, availability }) {
     <div className="card">
       <div className="card-header">
         <div>
-          <div className="card-title">Ketersediaan Staf (availability.csv)</div>
+          <div className="card-title">Ketersediaan Staf</div>
           <div className="card-desc">
-            Menampilkan {filtered.length} dari {availability.length} entri ketersediaan
+            Menampilkan {filtered.length} dari {availability.length} catatan ketersediaan staf
           </div>
         </div>
       </div>
@@ -108,7 +108,7 @@ export default function AvailabilityPage({ staff, availability }) {
         <table>
           <thead>
             <tr>
-              <th>Staff ID</th>
+              <th>ID Staf</th>
               <th>Nama Staf</th>
               <th>Tanggal</th>
               <th>Shift</th>

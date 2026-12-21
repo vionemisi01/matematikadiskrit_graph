@@ -7,23 +7,23 @@ const SHIFT_ORDER = { PAGI: 0, SORE: 1, MALAM: 2 };
 const UNIT_ORDER = { IGD: 0, ICU: 1, 'Rawat Inap': 2 };
 
 export default function GraphPage({ graphs, simulationResult }) {
-  const [graphType, setGraphType] = useState('Dokter');
+  const [professionTab, setProfessionTab] = useState('Dokter');
   const [dateFilter, setDateFilter] = useState('ALL');
-  const [selectedVertexId, setSelectedVertexId] = useState(null);
-  const [showAllEdges, setShowAllEdges] = useState(true);
+  const [selectedPositionId, setSelectedPositionId] = useState(null);
+  const [showAllLinks, setShowAllLinks] = useState(true);
 
-  const activeGraph = useMemo(() => {
+  const activeMap = useMemo(() => {
     if (simulationResult) {
-      return graphType === 'Dokter'
+      return professionTab === 'Dokter'
         ? simulationResult.doctorResult
         : simulationResult.nurseResult;
     }
-    return graphType === 'Dokter' ? graphs.doctorGraph : graphs.nurseGraph;
-  }, [graphType, graphs, simulationResult]);
+    return professionTab === 'Dokter' ? graphs.doctorGraph : graphs.nurseGraph;
+  }, [professionTab, graphs, simulationResult]);
 
   const dates = useMemo(
-    () => Array.from(new Set(activeGraph.vertices.map((v) => v.date))).sort(),
-    [activeGraph]
+    () => Array.from(new Set(activeMap.vertices.map((v) => v.date))).sort(),
+    [activeMap]
   );
 
   const dateIndexMap = useMemo(() => {
@@ -32,28 +32,28 @@ export default function GraphPage({ graphs, simulationResult }) {
     return map;
   }, [dates]);
 
-  const visibleVertices = useMemo(() => {
-    if (dateFilter === 'ALL') return activeGraph.vertices;
-    return activeGraph.vertices.filter((v) => v.date === dateFilter);
-  }, [activeGraph, dateFilter]);
+  const visiblePositions = useMemo(() => {
+    if (dateFilter === 'ALL') return activeMap.vertices;
+    return activeMap.vertices.filter((v) => v.date === dateFilter);
+  }, [activeMap, dateFilter]);
 
   const visibleIdSet = useMemo(
-    () => new Set(visibleVertices.map((v) => v.id)),
-    [visibleVertices]
+    () => new Set(visiblePositions.map((v) => v.id)),
+    [visiblePositions]
   );
 
-  const selectedVertex = useMemo(
-    () => activeGraph.vertices.find((v) => v.id === selectedVertexId) || null,
-    [activeGraph, selectedVertexId]
+  const selectedPosition = useMemo(
+    () => activeMap.vertices.find((v) => v.id === selectedPositionId) || null,
+    [activeMap, selectedPositionId]
   );
 
-  const selectedNeighborIds = useMemo(() => {
-    if (!selectedVertex) return new Set();
-    return new Set(activeGraph.adjacency[selectedVertex.id] || []);
-  }, [activeGraph, selectedVertex]);
+  const conflictingIds = useMemo(() => {
+    if (!selectedPosition) return new Set();
+    return new Set(activeMap.adjacency[selectedPosition.id] || []);
+  }, [activeMap, selectedPosition]);
 
   const flowNodes = useMemo(() => {
-    return visibleVertices.map((v) => {
+    return visiblePositions.map((v) => {
       const dIdx = dateFilter === 'ALL' ? (dateIndexMap.get(v.date) ?? 0) : 0;
       const sIdx = SHIFT_ORDER[v.shift_id] ?? 0;
       const uIdx = UNIT_ORDER[v.unit] ?? 0;
@@ -61,23 +61,23 @@ export default function GraphPage({ graphs, simulationResult }) {
 
       const x = dIdx * 540 + sIdx * 175;
       const y =
-        graphType === 'Dokter'
+        professionTab === 'Dokter'
           ? uIdx * 125
           : uIdx * 230 + (v.slot - 1) * 105;
 
-      const isSelected = selectedVertexId === v.id;
-      const isNeighbor = selectedNeighborIds.has(v.id);
-      const hasColor = Boolean(v.color);
-      const bgColor = !hasColor
+      const isSelected = selectedPositionId === v.id;
+      const isConflict = conflictingIds.has(v.id);
+      const hasAssignedColor = Boolean(v.color);
+      const bgColor = !hasAssignedColor
         ? '#ffffff'
         : v.status === 'UNFILLED'
         ? '#fef2f2'
         : `${v.color}18`;
       const borderColor = isSelected
         ? '#0f172a'
-        : isNeighbor
+        : isConflict
         ? '#f59e0b'
-        : hasColor
+        : hasAssignedColor
         ? v.color
         : '#94a3b8';
 
@@ -97,7 +97,7 @@ export default function GraphPage({ graphs, simulationResult }) {
                     fontSize: '10px',
                   }}
                 >
-                  deg:{v.degree}
+                  {v.degree} bentrok
                 </span>
               </div>
               <div style={{ color: '#475569', fontSize: '10px' }}>
@@ -107,17 +107,17 @@ export default function GraphPage({ graphs, simulationResult }) {
                 style={{
                   marginTop: 4,
                   fontWeight: 700,
-                  color: !hasColor
+                  color: !hasAssignedColor
                     ? '#64748b'
                     : v.status === 'UNFILLED'
                     ? '#dc2626'
                     : v.color,
                 }}
               >
-                {!hasColor
-                  ? 'Belum diwarnai'
+                {!hasAssignedColor
+                  ? 'Belum dijadwalkan'
                   : v.status === 'UNFILLED'
-                  ? 'UNFILLED'
+                  ? 'Belum Terisi'
                   : `${v.assignedStaffId}`}
               </div>
             </div>
@@ -128,38 +128,38 @@ export default function GraphPage({ graphs, simulationResult }) {
           padding: '7px 9px',
           borderRadius: 8,
           background: bgColor,
-          border: `${isSelected || isNeighbor ? '2.5px' : '1.5px'} solid ${borderColor}`,
+          border: `${isSelected || isConflict ? '2.5px' : '1.5px'} solid ${borderColor}`,
           boxShadow: isSelected ? '0 0 0 3px rgba(2,132,199,0.25)' : '0 1px 3px rgba(15,23,42,0.08)',
           cursor: 'pointer',
         },
       };
     });
   }, [
-    visibleVertices,
+    visiblePositions,
     dateFilter,
     dateIndexMap,
-    graphType,
-    selectedVertexId,
-    selectedNeighborIds,
+    professionTab,
+    selectedPositionId,
+    conflictingIds,
   ]);
 
   const flowEdges = useMemo(() => {
-    const edgesInScope = activeGraph.edges.filter(
+    const linksInScope = activeMap.edges.filter(
       (e) => visibleIdSet.has(e.source) && visibleIdSet.has(e.target)
     );
 
-    const filteredEdges = showAllEdges
-      ? edgesInScope
-      : selectedVertexId
-      ? edgesInScope.filter(
-          (e) => e.source === selectedVertexId || e.target === selectedVertexId
+    const filteredLinks = showAllLinks
+      ? linksInScope
+      : selectedPositionId
+      ? linksInScope.filter(
+          (e) => e.source === selectedPositionId || e.target === selectedPositionId
         )
       : [];
 
-    return filteredEdges.map((e) => {
+    return filteredLinks.map((e) => {
       const touchesSelected =
-        selectedVertexId &&
-        (e.source === selectedVertexId || e.target === selectedVertexId);
+        selectedPositionId &&
+        (e.source === selectedPositionId || e.target === selectedPositionId);
       return {
         id: e.id,
         source: e.source,
@@ -172,25 +172,22 @@ export default function GraphPage({ graphs, simulationResult }) {
             ? '#94a3b8'
             : '#cbd5e1',
           strokeWidth: touchesSelected ? 2.2 : 1,
-          opacity: selectedVertexId && !touchesSelected ? 0.25 : 0.75,
+          opacity: selectedPositionId && !touchesSelected ? 0.25 : 0.75,
         },
       };
     });
-  }, [activeGraph.edges, visibleIdSet, showAllEdges, selectedVertexId]);
+  }, [activeMap.edges, visibleIdSet, showAllLinks, selectedPositionId]);
 
   const legendItems = useMemo(() => {
     if (!simulationResult) return [];
-    return activeGraph.staffWorkload.filter((s) => s.assignedCount > 0);
-  }, [activeGraph, simulationResult]);
+    return activeMap.staffWorkload.filter((s) => s.assignedCount > 0);
+  }, [activeMap, simulationResult]);
 
   return (
     <div>
       <div className="alert alert-info">
         <div>
-          <strong>Konsep Graph Coloring:</strong>{' '}
-          <strong>Vertex</strong> = 1 posisi penugasan shift yang harus diisi;{' '}
-          <strong>Edge</strong> = konflik waktu / jeda istirahat &lt; 11 jam antarposisi sehingga tidak boleh diisi staf yang sama;{' '}
-          <strong>Color</strong> = identitas staf (<span className="mono">staff_id</span>) yang ditugaskan.
+          <strong>Peta Bentrok Shift:</strong> Setiap kotak menunjukkan satu posisi shift. Garis penghubung menandakan dua jadwal yang waktunya berdekatan atau bertabrakan sehingga tidak dapat diisi oleh staf yang sama.
         </div>
       </div>
 
@@ -199,25 +196,23 @@ export default function GraphPage({ graphs, simulationResult }) {
           <div className="tabs">
             <button
               type="button"
-              className={`tab-btn ${graphType === 'Dokter' ? 'active' : ''}`}
+              className={`tab-btn ${professionTab === 'Dokter' ? 'active' : ''}`}
               onClick={() => {
-                setGraphType('Dokter');
-                setSelectedVertexId(null);
+                setProfessionTab('Dokter');
+                setSelectedPositionId(null);
               }}
             >
-              Graf Dokter ({graphs.doctorGraph.stats.vertexCount} Vertex •{' '}
-              {graphs.doctorGraph.stats.edgeCount} Edge)
+              Peta Dokter ({graphs.doctorGraph.stats.vertexCount} Posisi)
             </button>
             <button
               type="button"
-              className={`tab-btn ${graphType === 'Perawat' ? 'active' : ''}`}
+              className={`tab-btn ${professionTab === 'Perawat' ? 'active' : ''}`}
               onClick={() => {
-                setGraphType('Perawat');
-                setSelectedVertexId(null);
+                setProfessionTab('Perawat');
+                setSelectedPositionId(null);
               }}
             >
-              Graf Perawat ({graphs.nurseGraph.stats.vertexCount} Vertex •{' '}
-              {graphs.nurseGraph.stats.edgeCount} Edge)
+              Peta Perawat ({graphs.nurseGraph.stats.vertexCount} Posisi)
             </button>
           </div>
 
@@ -227,7 +222,7 @@ export default function GraphPage({ graphs, simulationResult }) {
               value={dateFilter}
               onChange={(e) => {
                 setDateFilter(e.target.value);
-                setSelectedVertexId(null);
+                setSelectedPositionId(null);
               }}
             >
               <option value="ALL">Semua Tanggal (7 Hari)</option>
@@ -249,10 +244,10 @@ export default function GraphPage({ graphs, simulationResult }) {
             >
               <input
                 type="checkbox"
-                checked={showAllEdges}
-                onChange={(e) => setShowAllEdges(e.target.checked)}
+                checked={showAllLinks}
+                onChange={(e) => setShowAllLinks(e.target.checked)}
               />
-              Tampilkan Semua Edge
+              Tampilkan Semua Garis Bentrok
             </label>
           </div>
         </div>
@@ -265,7 +260,7 @@ export default function GraphPage({ graphs, simulationResult }) {
               fitView
               minZoom={0.15}
               maxZoom={2}
-              onNodeClick={(_, node) => setSelectedVertexId(node.id)}
+              onNodeClick={(_, node) => setSelectedPositionId(node.id)}
             >
               <Background color="#cbd5e1" gap={20} />
               <Controls />
@@ -280,63 +275,63 @@ export default function GraphPage({ graphs, simulationResult }) {
 
           <div className="graph-inspector">
             <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: 8 }}>
-              Detail Vertex
+              Detail Posisi Shift
             </div>
-            {!selectedVertex ? (
+            {!selectedPosition ? (
               <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                Klik salah satu vertex pada graf untuk melihat detail posisi, degree, tetangga konflik, dan warna staf yang ditugaskan.
+                Klik salah satu kotak shift pada peta untuk melihat detail posisi, jadwal yang saling bentrok, dan petugas yang ditugaskan.
               </p>
             ) : (
               <div style={{ fontSize: '0.84rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Vertex ID</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Kode Posisi</div>
                   <div className="mono" style={{ fontWeight: 600 }}>
-                    {selectedVertex.id}
+                    {selectedPosition.id}
                   </div>
                 </div>
                 <div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Posisi</div>
                   <div style={{ fontWeight: 600 }}>
-                    {selectedVertex.profession} • {selectedVertex.unit} • {selectedVertex.shift_name} (Slot {selectedVertex.slot})
+                    {selectedPosition.profession} • {selectedPosition.unit} • {selectedPosition.shift_name} (Slot {selectedPosition.slot})
                   </div>
                   <div style={{ color: 'var(--text-secondary)' }}>
-                    {formatDateIndo(selectedVertex.date)} ({selectedVertex.start_time}–{selectedVertex.end_time})
+                    {formatDateIndo(selectedPosition.date)} ({selectedPosition.start_time}–{selectedPosition.end_time})
                   </div>
                 </div>
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Degree (Jumlah Konflik)</div>
-                  <span className="badge badge-blue">{selectedVertex.degree} edge</span>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Potensi Bentrok</div>
+                  <span className="badge badge-blue">{selectedPosition.degree} jadwal terkait</span>
                 </div>
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Warna / Staf Ditugaskan</div>
-                  {!selectedVertex.color ? (
-                    <span className="badge badge-slate">Belum diwarnai</span>
-                  ) : selectedVertex.status === 'UNFILLED' ? (
-                    <span className="badge badge-red">UNFILLED</span>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Petugas Ditugaskan</div>
+                  {!selectedPosition.color ? (
+                    <span className="badge badge-slate">Belum dijadwalkan</span>
+                  ) : selectedPosition.status === 'UNFILLED' ? (
+                    <span className="badge badge-red">Belum Terisi</span>
                   ) : (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                       <span
                         className="color-dot"
-                        style={{ background: selectedVertex.color }}
+                        style={{ background: selectedPosition.color }}
                       />
                       <strong>
-                        {selectedVertex.assignedStaffId} — {selectedVertex.assignedStaffName}
+                        {selectedPosition.assignedStaffId} — {selectedPosition.assignedStaffName}
                       </strong>
                     </div>
                   )}
                 </div>
                 <div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: 4 }}>
-                    Tetangga Konflik ({selectedNeighborIds.size})
+                    Posisi yang Saling Bentrok ({conflictingIds.size})
                   </div>
                   <div style={{ maxHeight: 190, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {Array.from(selectedNeighborIds).map((nid) => (
+                    {Array.from(conflictingIds).map((nid) => (
                       <button
                         key={nid}
                         type="button"
                         className="btn btn-outline btn-sm"
                         style={{ justifyContent: 'flex-start', fontSize: '0.74rem', padding: '4px 8px' }}
-                        onClick={() => setSelectedVertexId(nid)}
+                        onClick={() => setSelectedPositionId(nid)}
                       >
                         <span className="mono">{nid}</span>
                       </button>
@@ -350,11 +345,11 @@ export default function GraphPage({ graphs, simulationResult }) {
 
         <div style={{ marginTop: 16 }}>
           <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>
-            Legenda Warna Staf ({graphType})
+            Legenda Warna Petugas ({professionTab})
           </div>
           {!simulationResult ? (
             <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 4 }}>
-              Jalankan simulasi Graph Greedy untuk melihat pemetaan warna setiap staf.
+              Buat jadwal otomatis terlebih dahulu untuk melihat warna penugasan setiap petugas.
             </p>
           ) : (
             <div className="legend-grid">
@@ -368,7 +363,7 @@ export default function GraphPage({ graphs, simulationResult }) {
               ))}
               <div className="legend-chip">
                 <span className="color-dot" style={{ background: '#ef4444' }} />
-                <span>UNFILLED</span>
+                <span>Belum Terisi</span>
               </div>
             </div>
           )}

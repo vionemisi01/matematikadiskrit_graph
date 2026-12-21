@@ -27,9 +27,9 @@ export default function QualificationsPage({ staff, qualifications }) {
     <div className="card">
       <div className="card-header">
         <div>
-          <div className="card-title">Kualifikasi Unit Staf (staff_qualifications.csv)</div>
+          <div className="card-title">Kualifikasi Unit Staf</div>
           <div className="card-desc">
-            Menampilkan {enriched.length} dari {qualifications.length} entri kualifikasi (utama &amp; tambahan)
+            Menampilkan {enriched.length} dari {qualifications.length} daftar penugasan unit (utama &amp; tambahan)
           </div>
         </div>
       </div>
@@ -67,7 +67,7 @@ export default function QualificationsPage({ staff, qualifications }) {
         <table>
           <thead>
             <tr>
-              <th>Staff ID</th>
+              <th>ID Staf</th>
               <th>Nama Staf</th>
               <th>Profesi</th>
               <th>Unit Kualifikasi</th>

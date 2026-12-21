@@ -28,9 +28,9 @@ export default function RequirementsPage({ requirements }) {
     <div className="card">
       <div className="card-header">
         <div>
-          <div className="card-title">Kebutuhan Shift (shift_requirements.csv)</div>
+          <div className="card-title">Kebutuhan Shift Rumah Sakit</div>
           <div className="card-desc">
-            {filtered.length} baris kebutuhan • Total {totalSlots} posisi penugasan
+            {filtered.length} jadwal shift • Total {totalSlots} posisi penugasan
           </div>
         </div>
       </div>
@@ -98,7 +98,7 @@ export default function RequirementsPage({ requirements }) {
         <table>
           <thead>
             <tr>
-              <th>Requirement ID</th>
+              <th>Kode Kebutuhan</th>
               <th>Tanggal</th>
               <th>Unit</th>
               <th>Shift</th>

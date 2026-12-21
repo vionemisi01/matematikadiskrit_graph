@@ -25,7 +25,7 @@ export default function StaffPage({ staff }) {
     <div className="card">
       <div className="card-header">
         <div>
-          <div className="card-title">Data Tenaga Medis (staff.csv)</div>
+          <div className="card-title">Data Tenaga Medis</div>
           <div className="card-desc">
             Menampilkan {filteredStaff.length} dari {staff.length} staf terdaftar
           </div>
@@ -76,13 +76,10 @@ export default function StaffPage({ staff }) {
         <table>
           <thead>
             <tr>
-              <th>Staff ID</th>
+              <th>ID Staf</th>
               <th>Nama Staf</th>
               <th>Profesi</th>
               <th>Unit Utama</th>
-              <th>Maks. Shift/Minggu</th>
-              <th>Maks. Hari Berturut</th>
-              <th>Min. Istirahat (Jam)</th>
             </tr>
           </thead>
           <tbody>
@@ -98,14 +95,11 @@ export default function StaffPage({ staff }) {
                   </span>
                 </td>
                 <td>{s.primary_unit}</td>
-                <td>{s.max_shifts_per_week} shift</td>
-                <td>{s.max_consecutive_days} hari</td>
-                <td>{s.min_rest_hours} jam</td>
               </tr>
             ))}
             {filteredStaff.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
                   Tidak ada data staf yang cocok dengan filter.
                 </td>
               </tr>

@@ -36,49 +36,45 @@ export default function SchedulePage({ simulationResult }) {
     ];
   }, [simulationResult]);
 
-  const handleExportCsv = () => {
+  const handleExportSchedule = () => {
     if (!simulationResult) return;
     const headers = [
-      'vertex_id',
-      'date',
+      'kode_posisi',
+      'tanggal',
       'unit',
-      'shift_id',
-      'shift_name',
-      'start_time',
-      'end_time',
-      'profession',
+      'shift',
+      'jam_mulai',
+      'jam_selesai',
+      'profesi',
       'slot',
-      'degree',
       'status',
-      'assigned_staff_id',
-      'assigned_staff_name',
+      'id_staf',
+      'nama_staf',
     ];
 
     const rows = allAssignments.map((a) => [
       a.id,
       a.date,
       a.unit,
-      a.shift_id,
       a.shift_name,
       a.start_time,
       a.end_time,
       a.profession,
       a.slot,
-      a.degree,
-      a.status,
+      a.status === 'FILLED' ? 'Terisi' : 'Belum Terisi',
       a.assignedStaffId || '',
       a.assignedStaffName || '',
     ]);
 
-    const csvContent = [headers, ...rows]
+    const content = [headers, ...rows]
       .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
       .join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'hospital_shift_schedule_result.csv';
+    link.download = 'jadwal_shift_rumah_sakit.csv';
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -88,7 +84,7 @@ export default function SchedulePage({ simulationResult }) {
       <div className="card">
         <div className="card-title">Hasil Penjadwalan</div>
         <p style={{ color: 'var(--text-muted)', marginTop: 8, fontSize: '0.88rem' }}>
-          Simulasi Graph Greedy belum dijalankan. Buka menu <strong>Simulasi Graph Greedy</strong> untuk menghasilkan jadwal dokter dan perawat.
+          Jadwal belum dibuat. Buka menu <strong>Buat Jadwal Otomatis</strong> untuk menyusun jadwal dokter dan perawat.
         </p>
       </div>
     );
@@ -100,12 +96,12 @@ export default function SchedulePage({ simulationResult }) {
         <div>
           <div className="card-title">Hasil Penjadwalan Shift</div>
           <div className="card-desc">
-            {simulationResult.summary.totalFilled} Filled • {simulationResult.summary.totalUnfilled} Unfilled ({simulationResult.summary.fillRate}%)
+            {simulationResult.summary.totalFilled} Terisi • {simulationResult.summary.totalUnfilled} Belum Terisi ({simulationResult.summary.fillRate}%)
           </div>
         </div>
-        <button type="button" className="btn btn-success btn-sm" onClick={handleExportCsv}>
+        <button type="button" className="btn btn-success btn-sm" onClick={handleExportSchedule}>
           <Download size={15} />
-          Export CSV
+          Unduh Jadwal
         </button>
       </div>
 
@@ -187,8 +183,8 @@ export default function SchedulePage({ simulationResult }) {
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
                 <option value="ALL">Semua Status</option>
-                <option value="FILLED">Filled</option>
-                <option value="UNFILLED">Unfilled</option>
+                <option value="FILLED">Terisi</option>
+                <option value="UNFILLED">Belum Terisi</option>
               </select>
             </div>
           </div>
@@ -201,7 +197,6 @@ export default function SchedulePage({ simulationResult }) {
                   <th>Unit</th>
                   <th>Shift</th>
                   <th>Slot</th>
-                  <th>Degree</th>
                   <th>Staf Ditugaskan</th>
                   <th>Status</th>
                 </tr>
@@ -216,23 +211,20 @@ export default function SchedulePage({ simulationResult }) {
                     </td>
                     <td>Slot {a.slot}</td>
                     <td>
-                      <span className="badge badge-blue">{a.degree}</span>
-                    </td>
-                    <td>
                       {a.assignedStaffId ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <span className="color-dot" style={{ background: a.color }} />
                           <span className="mono">{a.assignedStaffId}</span> — {a.assignedStaffName}
                         </span>
                       ) : (
-                        <span style={{ color: 'var(--danger)' }}>Tidak ada kandidat layak</span>
+                        <span style={{ color: 'var(--danger)' }}>Belum ada petugas sesuai</span>
                       )}
                     </td>
                     <td>
                       {a.status === 'FILLED' ? (
-                        <span className="badge badge-green">Filled</span>
+                        <span className="badge badge-green">Terisi</span>
                       ) : (
-                        <span className="badge badge-red">Unfilled</span>
+                        <span className="badge badge-red">Belum Terisi</span>
                       )}
                     </td>
                   </tr>
@@ -246,12 +238,11 @@ export default function SchedulePage({ simulationResult }) {
           <table>
             <thead>
               <tr>
-                <th>Staff ID</th>
+                <th>ID Staf</th>
                 <th>Nama Staf</th>
                 <th>Profesi</th>
                 <th>Unit Utama</th>
                 <th>Jumlah Shift</th>
-                <th>Batas Maks.</th>
               </tr>
             </thead>
             <tbody>
@@ -270,7 +261,6 @@ export default function SchedulePage({ simulationResult }) {
                   <td>
                     <strong>{w.assignedCount}</strong> shift
                   </td>
-                  <td>{w.max_shifts_per_week} shift</td>
                 </tr>
               ))}
             </tbody>

@@ -59,12 +59,12 @@ export default function App() {
             }
           }
         } catch {
-          // Abaikan error localStorage jika tidak tersedia
+          // Abaikan error penyimpanan lokal jika tidak tersedia
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        setLoadError(err.message || 'Gagal memuat file dataset CSV.');
+        setLoadError('Gagal memuat data penjadwalan rumah sakit.');
         setLoadingData(false);
       });
 
@@ -102,7 +102,7 @@ export default function App() {
         })
       );
     } catch {
-      // Abaikan jika localStorage penuh/diblokir
+      // Abaikan jika penyimpanan penuh atau diblokir
     }
   };
 
@@ -178,7 +178,7 @@ export default function App() {
                 Terisi {simulationResult.summary.totalFilled}/{simulationResult.summary.totalSlots} ({simulationResult.summary.fillRate}%)
               </span>
             ) : (
-              <span className="badge badge-slate">Belum Disimulasikan</span>
+              <span className="badge badge-slate">Jadwal Belum Dibuat</span>
             )}
             {validationResult && (
               <span
@@ -186,7 +186,9 @@ export default function App() {
                   validationResult.overallStatus === 'PASS' ? 'badge-green' : 'badge-red'
                 }`}
               >
-                Validasi: {validationResult.overallStatus}
+                {validationResult.overallStatus === 'PASS'
+                  ? 'Siap Dipakai'
+                  : 'Perlu Penyesuaian'}
               </span>
             )}
           </div>
@@ -195,9 +197,9 @@ export default function App() {
         <main className="content-container">
           {loadingData && (
             <div className="card">
-              <div className="card-title">Memuat Dataset CSV...</div>
+              <div className="card-title">Memuat Data Penjadwalan...</div>
               <p style={{ color: 'var(--text-muted)', marginTop: 6, fontSize: '0.88rem' }}>
-                Membaca staff.csv, staff_qualifications.csv, shift_requirements.csv, availability.csv, dan scheduling_rules.csv dari /public/data/.
+                Menyiapkan daftar staf, kualifikasi unit, ketersediaan, dan kebutuhan shift rumah sakit.
               </p>
             </div>
           )}
@@ -205,7 +207,7 @@ export default function App() {
           {loadError && (
             <div className="alert alert-danger">
               <div>
-                <strong>Gagal Memuat Dataset:</strong> {loadError}
+                <strong>Terjadi Kendala:</strong> {loadError}
               </div>
             </div>
           )}
@@ -217,8 +219,11 @@ export default function App() {
                   dataset={dataset}
                   graphs={graphs}
                   simulationResult={simulationResult}
+                  validationResult={validationResult}
+                  isSimulating={isSimulating}
                   onNavigate={setActivePage}
                   onRunSimulation={handleRunSimulation}
+                  onResetSimulation={handleResetSimulation}
                 />
               )}
               {activePage === 'staff' && <StaffPage staff={dataset.staff} />}

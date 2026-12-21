@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   ClipboardList,
   Play,
+  RotateCcw,
+  ShieldCheck,
   Stethoscope,
   UserCheck,
   Users,
@@ -12,10 +14,13 @@ export default function OverviewPage({
   dataset,
   graphs,
   simulationResult,
+  validationResult,
+  isSimulating,
   onNavigate,
   onRunSimulation,
+  onResetSimulation,
 }) {
-  const { staff, requirements, rules } = dataset;
+  const { staff, requirements } = dataset;
   const totalStaff = staff.length;
   const totalDoctors = staff.filter((s) => s.profession === 'Dokter').length;
   const totalNurses = staff.filter((s) => s.profession === 'Perawat').length;
@@ -56,18 +61,6 @@ export default function OverviewPage({
 
   return (
     <div>
-      {!simulationResult && (
-        <div className="alert alert-info" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div>
-            <strong>Simulasi belum dijalankan.</strong> Dataset asli sudah dimuat (189 posisi penugasan). Jalankan algoritma Graph Greedy untuk mengisi jadwal dan mewarnai graf.
-          </div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={onRunSimulation}>
-            <Play size={15} />
-            Jalankan Algoritma Greedy
-          </button>
-        </div>
-      )}
-
       <div className="stats-grid">
         <div className="stat-card">
           <div>
@@ -84,7 +77,7 @@ export default function OverviewPage({
 
         <div className="stat-card">
           <div>
-            <div className="stat-label">Kebutuhan Posisi</div>
+            <div className="stat-label">Kebutuhan Shift</div>
             <div className="stat-value">{totalPositions}</div>
             <div className="stat-sub">
               {graphs.doctorGraph.stats.vertexCount} Dokter • {graphs.nurseGraph.stats.vertexCount} Perawat
@@ -111,7 +104,11 @@ export default function OverviewPage({
             <div className="stat-label">Belum Terisi</div>
             <div className="stat-value">{unfilledPositions}</div>
             <div className="stat-sub">
-              {simulationResult ? 'Status Unfilled' : 'Menunggu simulasi'}
+              {simulationResult
+                ? unfilledPositions === 0
+                  ? 'Semua posisi terpenuhi'
+                  : 'Perlu penyesuaian manual'
+                : 'Menunggu penyusunan jadwal'}
             </div>
           </div>
           <div className={`stat-icon ${unfilledPositions > 0 ? 'amber' : 'green'}`}>
@@ -120,12 +117,61 @@ export default function OverviewPage({
         </div>
       </div>
 
+      <div
+        className={`alert ${
+          !simulationResult
+            ? 'alert-info'
+            : validationResult?.overallStatus === 'PASS'
+            ? 'alert-success'
+            : 'alert-danger'
+        }`}
+        style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}
+      >
+        <div>
+          {!simulationResult ? (
+            <>
+              <strong>Jadwal belum disusun.</strong> Klik tombol di samping untuk menyusun jadwal otomatis sesuai ketersediaan, kualifikasi unit, dan waktu istirahat staf.
+            </>
+          ) : validationResult?.overallStatus === 'PASS' ? (
+            <>
+              <strong>Jadwal siap dipakai.</strong> {filledPositions} dari {totalPositions} posisi berhasil terisi tanpa bentrok jam kerja maupun pelanggaran istirahat.
+            </>
+          ) : (
+            <>
+              <strong>Perlu pemeriksaan.</strong> Ditemukan {validationResult?.totalViolations || 0} bentrok pada jadwal. Silakan periksa halaman Cek Aturan &amp; Bentrok.
+            </>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={onRunSimulation}
+            disabled={isSimulating}
+          >
+            <Play size={15} />
+            {isSimulating ? 'Menyusun...' : simulationResult ? 'Susun Ulang Jadwal' : 'Buat Jadwal Otomatis'}
+          </button>
+          {simulationResult && (
+            <button
+              type="button"
+              className="btn btn-danger-outline btn-sm"
+              onClick={onResetSimulation}
+              disabled={isSimulating}
+            >
+              <RotateCcw size={15} />
+              Atur Ulang
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="grid-2">
         <div className="card">
           <div className="card-header">
             <div>
-              <div className="card-title">Ringkasan Kebutuhan & Keterisian per Unit</div>
-              <div className="card-desc">Periode 4–10 Januari 2027 (3 Shift/Hari)</div>
+              <div className="card-title">Ringkasan Kebutuhan &amp; Keterisian per Unit</div>
+              <div className="card-desc">Periode 4–10 Januari 2027 (Pagi, Sore, Malam)</div>
             </div>
           </div>
 
@@ -154,17 +200,25 @@ export default function OverviewPage({
           <div style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button
               type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => onNavigate('graph')}
+              className="btn btn-primary btn-sm"
+              onClick={() => onNavigate('schedule')}
             >
-              Lihat Visualisasi Graph
+              Buka Tabel Jadwal
             </button>
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              onClick={() => onNavigate('schedule')}
+              onClick={() => onNavigate('validation')}
             >
-              Lihat Hasil Penjadwalan
+              <ShieldCheck size={15} />
+              Cek Aturan &amp; Bentrok
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => onNavigate('graph')}
+            >
+              Lihat Peta Bentrok Shift
             </button>
           </div>
         </div>
@@ -172,36 +226,40 @@ export default function OverviewPage({
         <div className="card">
           <div className="card-header">
             <div>
-              <div className="card-title">Parameter & Aturan Penjadwalan</div>
-              <div className="card-desc">Dibaca langsung dari scheduling_rules.csv</div>
+              <div className="card-title">Status Kesiapan Jadwal</div>
+              <div className="card-desc">Ringkasan pemeriksaan kelayakan penugasan</div>
             </div>
+            <ShieldCheck size={18} color="var(--accent-green)" />
           </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Aturan</th>
-                  <th>Nilai</th>
-                  <th>Keterangan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((r) => (
-                  <tr key={r.rule}>
-                    <td className="mono" style={{ fontSize: '0.78rem' }}>
-                      {r.rule}
-                    </td>
-                    <td>
-                      <span className="badge badge-blue">{r.value}</span>
-                    </td>
-                    <td style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {r.description}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {!validationResult ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+              Buat jadwal otomatis terlebih dahulu untuk melihat status kesiapan dan hasil pengecekan bentrok jam kerja.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {validationResult.checks.map((c) => (
+                <div
+                  key={c.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: 'var(--bg-subtle)',
+                    fontSize: '0.84rem',
+                  }}
+                >
+                  <span style={{ fontWeight: 600 }}>{c.title}</span>
+                  <span
+                    className={`badge ${c.status === 'PASS' ? 'badge-green' : 'badge-red'}`}
+                  >
+                    {c.status === 'PASS' ? 'Aman' : `${c.violations.length} Temuan`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -210,13 +268,13 @@ export default function OverviewPage({
           <div className="card-header">
             <div>
               <div className="card-title">Distribusi Penugasan Dokter (15 Staf)</div>
-              <div className="card-desc">Jumlah shift per dokter (maks. 5 shift/minggu)</div>
+              <div className="card-desc">Jumlah shift yang ditugaskan selama 7 hari</div>
             </div>
             <Stethoscope size={18} color="var(--primary)" />
           </div>
           {!simulationResult ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              Jalankan simulasi untuk melihat distribusi penugasan dokter.
+              Buat jadwal untuk melihat pembagian shift setiap dokter.
             </p>
           ) : (
             doctorDistribution.map((d) => (
@@ -225,9 +283,7 @@ export default function OverviewPage({
                   <span>
                     <span className="mono">{d.staff_id}</span> — {d.staff_name} ({d.primary_unit})
                   </span>
-                  <span>
-                    {d.assignedCount} / {d.max_shifts_per_week} shift
-                  </span>
+                  <span>{d.assignedCount} shift</span>
                 </div>
                 <div className="bar-track" style={{ height: 8 }}>
                   <div
@@ -247,13 +303,13 @@ export default function OverviewPage({
           <div className="card-header">
             <div>
               <div className="card-title">Distribusi Penugasan Perawat (30 Staf)</div>
-              <div className="card-desc">Ringkasan beban shift perawat</div>
+              <div className="card-desc">Jumlah shift yang ditugaskan selama 7 hari</div>
             </div>
             <UserCheck size={18} color="var(--accent-green)" />
           </div>
           {!simulationResult ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              Jalankan simulasi untuk melihat distribusi penugasan perawat.
+              Buat jadwal untuk melihat pembagian shift setiap perawat.
             </p>
           ) : (
             <div style={{ maxHeight: 420, overflowY: 'auto', paddingRight: 6 }}>
@@ -263,9 +319,7 @@ export default function OverviewPage({
                     <span>
                       <span className="mono">{n.staff_id}</span> — {n.staff_name} ({n.primary_unit})
                     </span>
-                    <span>
-                      {n.assignedCount} / {n.max_shifts_per_week} shift
-                    </span>
+                    <span>{n.assignedCount} shift</span>
                   </div>
                   <div className="bar-track" style={{ height: 8 }}>
                     <div

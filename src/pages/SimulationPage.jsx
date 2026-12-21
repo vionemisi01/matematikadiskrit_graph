@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { formatDateShort } from '../utils/timeUtils.js';
 
-const ALGORITHM_STAGES = [
-  { num: 1, title: 'Pembentukan Vertex', desc: 'Ekspansi 126 baris kebutuhan menjadi 189 posisi' },
-  { num: 2, title: 'Pembentukan Edge', desc: 'Deteksi overlap & jeda istirahat < 11 jam' },
-  { num: 3, title: 'Perhitungan Degree', desc: 'Hitung jumlah tetangga konflik tiap vertex' },
-  { num: 4, title: 'Pengurutan Vertex', desc: 'Urutkan Largest Degree First (Welsh-Powell)' },
-  { num: 5, title: 'Pemilihan Staf', desc: 'Filter profesi, kualifikasi, availability, & batas kerja' },
-  { num: 6, title: 'Pewarnaan Vertex', desc: 'Tetapkan staff_id dengan beban shift paling sedikit' },
-  { num: 7, title: 'Hasil Akhir', desc: 'Validasi jadwal & tandai UNFILLED jika buntu' },
+const SCHEDULING_STAGES = [
+  { num: 1, title: 'Kebutuhan Posisi', desc: 'Menyiapkan 189 posisi tugas di seluruh unit' },
+  { num: 2, title: 'Deteksi Bentrok', desc: 'Memetakan shift yang berdekatan atau bertabrakan' },
+  { num: 3, title: 'Prioritas Shift', desc: 'Mendahulukan posisi dengan potensi bentrok terbanyak' },
+  { num: 4, title: 'Cek Kualifikasi', desc: 'Memastikan kesesuaian profesi & unit layanan' },
+  { num: 5, title: 'Cek Ketersediaan', desc: 'Menyesuaikan dengan jadwal izin dan istirahat staf' },
+  { num: 6, title: 'Pembagian Merata', desc: 'Memilih staf dengan beban shift paling ringan' },
+  { num: 7, title: 'Jadwal Selesai', desc: 'Jadwal diperiksa ulang dan siap digunakan' },
 ];
 
 export default function SimulationPage({
@@ -17,7 +17,6 @@ export default function SimulationPage({
   graphGenerated,
   simulationResult,
   isSimulating,
-  onGenerateGraph,
   onRunGreedy,
   onResetSimulation,
 }) {
@@ -52,7 +51,7 @@ export default function SimulationPage({
     return () => clearInterval(timer);
   }, [isPlaying, activeTrace.length]);
 
-  const currentStage = simulationResult ? 7 : graphGenerated ? 3 : 0;
+  const currentStage = simulationResult ? 7 : graphGenerated ? 2 : 0;
   const currentStepObj = activeTrace[stepCursor - 1] || null;
   const visibleTraceRows = activeTrace.slice(0, stepCursor).slice(-15).reverse();
 
@@ -61,21 +60,12 @@ export default function SimulationPage({
       <div className="card" style={{ marginBottom: 20 }}>
         <div className="card-header">
           <div>
-            <div className="card-title">Kontrol Simulasi Graph Greedy (Welsh–Powell)</div>
+            <div className="card-title">Buat Jadwal Otomatis</div>
             <div className="card-desc">
-              Bangun conflict graph Dokter &amp; Perawat secara terpisah lalu jalankan pewarnaan Largest Degree First.
+              Susun jadwal Dokter dan Perawat secara otomatis dengan menjaga kesesuaian unit, ketersediaan, dan waktu istirahat.
             </div>
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={onGenerateGraph}
-              disabled={isSimulating}
-            >
-              <Sparkles size={16} />
-              Generate Graph
-            </button>
             <button
               type="button"
               className="btn btn-primary"
@@ -83,22 +73,26 @@ export default function SimulationPage({
               disabled={isSimulating}
             >
               <Play size={16} />
-              {isSimulating ? 'Memproses...' : 'Jalankan Algoritma Greedy'}
+              {isSimulating
+                ? 'Menyusun Jadwal...'
+                : simulationResult
+                ? 'Susun Ulang Jadwal'
+                : 'Buat Jadwal Otomatis'}
             </button>
             <button
               type="button"
               className="btn btn-danger-outline"
               onClick={onResetSimulation}
-              disabled={isSimulating}
+              disabled={isSimulating || !simulationResult}
             >
               <RotateCcw size={16} />
-              Reset Simulasi
+              Atur Ulang Jadwal
             </button>
           </div>
         </div>
 
         <div className="stepper">
-          {ALGORITHM_STAGES.map((st) => {
+          {SCHEDULING_STAGES.map((st) => {
             const isDone = currentStage >= st.num;
             const isActive = currentStage === st.num;
             return (
@@ -118,25 +112,17 @@ export default function SimulationPage({
 
         <div className="grid-2" style={{ marginBottom: 0 }}>
           <div style={{ background: 'var(--bg-subtle)', padding: 14, borderRadius: 8 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Graf Penugasan Dokter</div>
+            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Kebutuhan Jadwal Dokter</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: 4 }}>
-              Vertex: <strong>{graphs.doctorGraph.stats.vertexCount}</strong> • Edge:{' '}
-              <strong>{graphs.doctorGraph.stats.edgeCount}</strong> • Degree:{' '}
-              <strong>
-                {graphs.doctorGraph.stats.minDegree}–{graphs.doctorGraph.stats.maxDegree}
-              </strong>{' '}
-              (rata-rata {graphs.doctorGraph.stats.avgDegree})
+              Total Posisi: <strong>{graphs.doctorGraph.stats.vertexCount}</strong> • Keterkaitan Jam:{' '}
+              <strong>{graphs.doctorGraph.stats.edgeCount} pasang</strong>
             </div>
           </div>
           <div style={{ background: 'var(--bg-subtle)', padding: 14, borderRadius: 8 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Graf Penugasan Perawat</div>
+            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>Kebutuhan Jadwal Perawat</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: 4 }}>
-              Vertex: <strong>{graphs.nurseGraph.stats.vertexCount}</strong> • Edge:{' '}
-              <strong>{graphs.nurseGraph.stats.edgeCount}</strong> • Degree:{' '}
-              <strong>
-                {graphs.nurseGraph.stats.minDegree}–{graphs.nurseGraph.stats.maxDegree}
-              </strong>{' '}
-              (rata-rata {graphs.nurseGraph.stats.avgDegree})
+              Total Posisi: <strong>{graphs.nurseGraph.stats.vertexCount}</strong> • Keterkaitan Jam:{' '}
+              <strong>{graphs.nurseGraph.stats.edgeCount} pasang</strong>
             </div>
           </div>
         </div>
@@ -145,9 +131,9 @@ export default function SimulationPage({
       <div className="card">
         <div className="card-header">
           <div>
-            <div className="card-title">Jejak Langkah Pewarnaan Vertex (Trace)</div>
+            <div className="card-title">Urutan Penentuan Petugas</div>
             <div className="card-desc">
-              Amati urutan vertex dari degree tertinggi ke terendah beserta proses pemilihan kandidat staf.
+              Pantau bagaimana sistem memilih staf yang paling sesuai untuk setiap posisi shift.
             </div>
           </div>
 
@@ -157,21 +143,21 @@ export default function SimulationPage({
               className={`tab-btn ${traceProfession === 'Dokter' ? 'active' : ''}`}
               onClick={() => setTraceProfession('Dokter')}
             >
-              Trace Dokter (63)
+              Proses Dokter (63)
             </button>
             <button
               type="button"
               className={`tab-btn ${traceProfession === 'Perawat' ? 'active' : ''}`}
               onClick={() => setTraceProfession('Perawat')}
             >
-              Trace Perawat (126)
+              Proses Perawat (126)
             </button>
           </div>
         </div>
 
         {!simulationResult ? (
           <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-            Klik <strong>Jalankan Algoritma Greedy</strong> untuk memulai simulasi dan melihat log langkah pewarnaan secara bertahap.
+            Klik <strong>Buat Jadwal Otomatis</strong> untuk memulai penyusunan jadwal dan melihat rincian pemilihan petugas.
           </p>
         ) : (
           <>
@@ -250,15 +236,13 @@ export default function SimulationPage({
               <div className="alert alert-info" style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: '0.84rem' }}>
                   <strong>Langkah #{currentStepObj.step}:</strong>{' '}
-                  <span className="mono">{currentStepObj.vertexId}</span> (Degree:{' '}
-                  <strong>{currentStepObj.degree}</strong>) —{' '}
-                  <strong>{currentStepObj.feasibleCount}</strong> kandidat layak (
-                  {currentStepObj.feasibleIds.slice(0, 5).join(', ')}
-                  {currentStepObj.feasibleIds.length > 5 ? ', ...' : ''}) → Dipilih:{' '}
+                  {currentStepObj.unit} • {formatDateShort(currentStepObj.date)} •{' '}
+                  {currentStepObj.shift_name} Slot {currentStepObj.slot} —{' '}
+                  <strong>{currentStepObj.feasibleCount}</strong> kandidat memenuhi syarat → Ditugaskan:{' '}
                   <strong>
                     {currentStepObj.assignedStaffId
                       ? `${currentStepObj.assignedStaffId} (${currentStepObj.assignedStaffName})`
-                      : 'UNFILLED'}
+                      : 'Belum Terisi'}
                   </strong>
                 </div>
               </div>
@@ -269,11 +253,11 @@ export default function SimulationPage({
                 <thead>
                   <tr>
                     <th>Urutan</th>
-                    <th>Vertex ID</th>
-                    <th>Posisi</th>
-                    <th>Degree</th>
+                    <th>Kode Posisi</th>
+                    <th>Posisi Shift</th>
+                    <th>Keterkaitan Bentrok</th>
                     <th>Kandidat Layak</th>
-                    <th>Staf / Warna</th>
+                    <th>Petugas Ditugaskan</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -288,7 +272,7 @@ export default function SimulationPage({
                         {row.unit} • {formatDateShort(row.date)} • {row.shift_name} S{row.slot}
                       </td>
                       <td>
-                        <span className="badge badge-blue">{row.degree}</span>
+                        <span className="badge badge-blue">{row.degree} jadwal</span>
                       </td>
                       <td>{row.feasibleCount} staf</td>
                       <td>
@@ -303,9 +287,9 @@ export default function SimulationPage({
                       </td>
                       <td>
                         {row.status === 'FILLED' ? (
-                          <span className="badge badge-green">Filled</span>
+                          <span className="badge badge-green">Terisi</span>
                         ) : (
-                          <span className="badge badge-red">Unfilled</span>
+                          <span className="badge badge-red">Belum Terisi</span>
                         )}
                       </td>
                     </tr>

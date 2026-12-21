@@ -12,19 +12,19 @@ import {
 } from 'lucide-react';
 
 export const NAV_ITEMS = [
-  { id: 'overview', label: 'Dashboard Overview', section: 'Utama', icon: LayoutDashboard },
-  { id: 'staff', label: 'Data Staf', section: 'Dataset', icon: Users },
-  { id: 'qualifications', label: 'Kualifikasi Staf', section: 'Dataset', icon: Award },
-  { id: 'requirements', label: 'Kebutuhan Shift', section: 'Dataset', icon: ClipboardList },
-  { id: 'availability', label: 'Ketersediaan Staf', section: 'Dataset', icon: CalendarClock },
-  { id: 'graph', label: 'Visualisasi Graph', section: 'Graph Greedy', icon: GitGraph },
-  { id: 'simulation', label: 'Simulasi Graph Greedy', section: 'Graph Greedy', icon: Play },
-  { id: 'schedule', label: 'Hasil Penjadwalan', section: 'Output & Audit', icon: CheckCircle2 },
-  { id: 'validation', label: 'Validasi Jadwal', section: 'Output & Audit', icon: ShieldCheck },
+  { id: 'overview', label: 'Ringkasan Jadwal', section: 'Utama', icon: LayoutDashboard },
+  { id: 'simulation', label: 'Buat Jadwal Otomatis', section: 'Penyusunan Jadwal', icon: Play },
+  { id: 'schedule', label: 'Hasil Penjadwalan', section: 'Penyusunan Jadwal', icon: CheckCircle2 },
+  { id: 'validation', label: 'Cek Aturan & Bentrok', section: 'Penyusunan Jadwal', icon: ShieldCheck },
+  { id: 'graph', label: 'Peta Bentrok Shift', section: 'Tampilan Lanjutan', icon: GitGraph },
+  { id: 'staff', label: 'Data Staf', section: 'Data Rumah Sakit', icon: Users },
+  { id: 'qualifications', label: 'Kualifikasi Staf', section: 'Data Rumah Sakit', icon: Award },
+  { id: 'requirements', label: 'Kebutuhan Shift', section: 'Data Rumah Sakit', icon: ClipboardList },
+  { id: 'availability', label: 'Ketersediaan Staf', section: 'Data Rumah Sakit', icon: CalendarClock },
 ];
 
 export default function Sidebar({ activePage, onSelectPage, isOpen, onClose }) {
-  const sections = ['Utama', 'Dataset', 'Graph Greedy', 'Output & Audit'];
+  const sections = ['Utama', 'Penyusunan Jadwal', 'Tampilan Lanjutan', 'Data Rumah Sakit'];
 
   return (
     <>
@@ -36,7 +36,7 @@ export default function Sidebar({ activePage, onSelectPage, isOpen, onClose }) {
           </div>
           <div>
             <div className="brand-title">HOSPITAL SHIFT</div>
-            <div className="brand-subtitle">Graph Greedy Scheduler</div>
+            <div className="brand-subtitle">Penjadwalan Staf Medis</div>
           </div>
         </div>
 
@@ -66,8 +66,8 @@ export default function Sidebar({ activePage, onSelectPage, isOpen, onClose }) {
         </nav>
 
         <div className="sidebar-footer">
-          <div>Mini Project EAS MATDIS</div>
-          <div>Welsh–Powell Largest Degree First</div>
+          <div>Sistem Penjadwalan Staf Medis</div>
+          <div>Unit IGD • ICU • Rawat Inap</div>
         </div>
       </aside>
     </>
