@@ -1,19 +1,19 @@
 staff_id,staff_name,profession,primary_unit,max_shifts_per_week,max_consecutive_days,min_rest_hours
-D001,Dr.Andi,Dokter,Rawat Inap,5,5,11
-D002,Dr.Budi,Dokter,IGD,5,5,11
-D003,Dr.Citra,Dokter,IGD,5,5,11
-D004,Dr.Dimas,Dokter,Rawat Inap,5,5,11
-D005,Dr.Nadia,Dokter,ICU,5,5,11
-D006,Dr.Kevin,Dokter,IGD,5,5,11
-D007,Dr.Fajar,Dokter,IGD,5,5,11
-D008,Dr.Intan,Dokter,IGD,5,5,11
-D009,Dr.Rizky,Dokter,Rawat Inap,5,5,11
-D010,Dr.Sarah,Dokter,IGD,5,5,11
-D011,Dr.Reza,Dokter,Rawat Inap,5,5,11
-D012,Dr.Maya,Dokter,Rawat Inap,5,5,11
-D013,Dr.Arif,Dokter,Rawat Inap,5,5,11
-D014,Dr.Jessica,Dokter,IGD,5,5,11
-D015,Dr.Daniel,Dokter,Rawat Inap,5,5,11
+D001,"dr. Andi Pratama, Sp.PD",Dokter,Rawat Inap,5,5,11
+D002,"dr. Budi Santoso, Sp.EM",Dokter,IGD,5,5,11
+D003,"dr. Citra Maharani, Sp.EM",Dokter,IGD,5,5,11
+D004,"dr. Dimas Saputra, Sp.B",Dokter,Rawat Inap,5,5,11
+D005,"dr. Nadia Putri, Sp.An",Dokter,ICU,5,5,11
+D006,"dr. Kevin Wijaya, Sp.EM",Dokter,IGD,5,5,11
+D007,"dr. Fajar Ramadhan, Sp.EM",Dokter,IGD,5,5,11
+D008,"dr. Intan Permata, Sp.EM",Dokter,IGD,5,5,11
+D009,"dr. Rizky Firmansyah, Sp.PD",Dokter,Rawat Inap,5,5,11
+D010,"dr. Sarah Amelia, Sp.EM",Dokter,IGD,5,5,11
+D011,"dr. Reza Kurniawan, Sp.B",Dokter,Rawat Inap,5,5,11
+D012,"dr. Maya Anggraini, Sp.A",Dokter,Rawat Inap,5,5,11
+D013,"dr. Arif Setiawan, Sp.PD",Dokter,Rawat Inap,5,5,11
+D014,"dr. Jessica Tan, Sp.EM",Dokter,IGD,5,5,11
+D015,"dr. Daniel Hartono, Sp.An",Dokter,Rawat Inap,5,5,11
 N001,Siti Nurhaliza,Perawat,ICU,5,5,11
 N002,Dewi Anggraini,Perawat,IGD,5,5,11
 N003,Rina Marlina,Perawat,IGD,5,5,11
